@@ -2,12 +2,19 @@ name: Build Core
 
 # Membangun core sing-box minimal yang dipakai PanSocks: libbox.aar untuk
 # Android. Hanya yang dibutuhkan klien SOCKS5 - socks / mixed / tun / direct /
-# block / dns. Fitur opsional (quic, wireguard, utls, clash-api, tailscale,
+# block / dns. Fitur opsional (quic, wireguard, utls, tailscale,
 # naive, usbip, openvpn, openconnect, acme, dhcp, cloudflared) tidak dikompilasi.
 #
 # Versi dipaku ke v1.11.15 karena itulah yang terbukti stabil di PanTunnel.
-# Build tag sengaja hanya "with_gvisor": tag badlinkname membuat tabel
-# relokasi (.data.rel.ro) membengkak ~8x sehingga libbox.so jadi 51 MB.
+# Build tag sengaja hanya "with_gvisor" + "with_clash_api": tag badlinkname
+# membuat tabel relokasi (.data.rel.ro) membengkak ~8x sehingga libbox.so jadi 51 MB.
+#
+# with_clash_api WAJIB, walaupun config PanSocks tidak pernah memakai
+# experimental.clash_api: libbox membuat clash-server saat service dibuat
+# (untuk data koneksi/traffic yang dipakai GUI sing-box), jadi core tanpa tag
+# itu selalu gagal dengan
+#   "create service: create clash-server: clash api is not included in this build"
+# saat Connect ditekan. Tidak ada saklar di SetupOptions/config untuk mematikannya.
 #
 # Hasilnya masuk ke rilis "core" (tidak pernah ditandai latest), dan
 # scripts/fetch-core.sh mengunduhnya saat build APK.
@@ -83,7 +90,7 @@ jobs:
             -javapkg=io.github.sagernet.libbox -libname=gojni \
             -trimpath -buildvcs=false \
             -ldflags "-s -w -buildid= -extldflags=-Wl,-z,max-page-size=16384 -X github.com/sagernet/sing-box/constant.Version=${SB_VERSION}-minimal" \
-            -tags "with_gvisor" ./experimental/libbox
+            -tags "with_gvisor,with_clash_api" ./experimental/libbox
           cd ..
           ls -lh dist/
 
@@ -154,16 +161,21 @@ jobs:
           cat out/SHA256SUMS.txt
           notes="Minimal sing-box core for PanSocks (Android).
 
-          Built from sing-box ${SB_VERSION} without any optional build tag, so it
-          contains only the inbounds/outbounds a SOCKS5 client uses: socks, http,
-          mixed, tun, direct, block, dns. No quic, wireguard, utls, clash-api,
+          Built from sing-box ${SB_VERSION} with only two build tags, so it
+          contains just the inbounds/outbounds a SOCKS5 client uses: socks, http,
+          mixed, tun, direct, block, dns. No quic, wireguard, utls,
           tailscale, naive, usbip, openvpn, openconnect, acme, dhcp or cloudflared.
 
           Protocol registry trimmed (core/slim-registry.py): vless, vmess, trojan,
           shadowsocks, shadowtls, snell, ssh, tor, anytls, naive, bridge, groups,
-          clash-api, mdns/fakeip/hosts/resolved DNS transports are not compiled in.
-          Built with with_gvisor so the gvisor TUN stack the client pins is present
-          at runtime, and with 16 KB page alignment for Android 15/16.
+          mdns/fakeip/hosts/resolved DNS transports are not compiled in.
+
+          Tags: with_gvisor (gvisor TUN stack the client pins) and with_clash_api.
+          The clash API is mandatory even though the client config never uses
+          experimental.clash_api: libbox creates a clash-server while building the
+          service, so a core without the tag fails every Connect with
+          "create clash-server: clash api is not included in this build".
+          Built with 16 KB page alignment for Android 15/16.
 
           | Asset | Target |
           |---|---|
