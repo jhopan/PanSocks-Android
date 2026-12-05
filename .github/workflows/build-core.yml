@@ -174,7 +174,7 @@ jobs:
           The clash API is mandatory even though the client config never uses
           experimental.clash_api: libbox creates a clash-server while building the
           service, so a core without the tag fails every Connect with
-          "create clash-server: clash api is not included in this build".
+          'create clash-server: clash api is not included in this build'.
           Built with 16 KB page alignment for Android 15/16.
 
           | Asset | Target |
